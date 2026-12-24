@@ -1,0 +1,19 @@
+[project]
+name = "paiot"
+version = "0.1.0"
+description = "Asynchronous tools for Python"
+readme = "README.md"
+requires-python = ">=3.12,<3.16"
+dependencies = []
+
+[tool.maturin]
+module-name = "paiot._core"
+python-packages = ["paiot"]
+python-source = "src"
+
+[tool.uv]
+cache-keys = [{ file = "pyproject.toml" }, { file = "src/**/*.rs" }, { file = "Cargo.toml" }, { file = "Cargo.lock" }]
+
+[build-system]
+requires = ["maturin>=1.17,<2"]
+build-backend = "maturin"
