@@ -5,6 +5,7 @@ mod eventfd;
 mod eventfd;
 mod future;
 mod pool;
+mod queue;
 
 use pyo3::prelude::*;
 
@@ -16,5 +17,6 @@ fn _core(_py: Python<'_>, module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<future::Future>()?;
     module.add_class::<pool::NativePool>()?;
     module.add("EVENTFD_SUPPORTED", EVENTFD_SUPPORTED)?;
+    queue::register(module)?;
     Ok(())
 }

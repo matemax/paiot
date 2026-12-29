@@ -42,6 +42,36 @@ Each run used 32 workers and 20,000 `time.sleep(0.001)` calls in batches of 1,02
 | `AIOTPool` with `eventfd` | 27,812 | 27,942 |
 | `AIOTPool` with `poll` at 1 ms | 25,982 | 26,720 |
 
+## AIOTQueue
+
+`AIOTQueue(maxsize=0)` is a Rust-backed FIFO for a single asyncio event loop. A positive
+`maxsize` applies backpressure to producers. The queue supports immediate operations,
+`task_done()`, `join()`, and graceful or immediate shutdown.
+
+`await queue.get_many(n)` waits for one item, then returns up to `n` ready items in FIFO
+order. A partial batch returns immediately. Call `task_done()` for each processed item.
+
+```python
+from paiot import AIOTQueue
+
+
+async def read_batch(queue: AIOTQueue[int]) -> list[int]:
+    """Wait for at least one ready item and read up to 32."""
+    return await queue.get_many(32)
+```
+
+Median items per second on CPython 3.12.16 and the standard asyncio loop:
+
+| Workload | asyncio.Queue | AIOTQueue |
+|---|---:|---:|
+| `put_nowait` + `get_nowait` + `task_done` | 2.57 M | 11.07 M |
+| Immediate `await put` + `await get` + `task_done` | 1.66 M | 3.80 M |
+| Four producers and consumers, capacity 64 | 1.26 M | 2.25 M |
+| Four producers and consumers, capacity 1 | 183 k | 173 k |
+| Drain in batches of 32 | 7.26 M | 104.83 M |
+
+The batch baseline waits once per batch and collects the remaining items with `get_nowait()`.
+
 ## Development
 
 Install a Rust toolchain (Rust 1.85 or newer) and uv.
