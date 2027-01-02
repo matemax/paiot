@@ -121,6 +121,61 @@ class ExecutorTests(unittest.IsolatedAsyncioTestCase):
                 await asyncio.sleep(0)
                 self.assertEqual(seen, [("pending", "registration", future), ("done", "completion", future)])
 
+    async def test_run_many_preserves_order_on_one_worker(self):
+        """Consume the iterable and run each call on the same worker in input order."""
+        loop_thread = threading.get_ident()
+
+        def inputs():
+            """Yield the producing thread ID and each value in the batch."""
+            for value in (3, 1, 2):
+                yield threading.get_ident(), value
+
+        def record(item):
+            """Return the call's thread ID together with the original input."""
+            return threading.get_ident(), *item
+
+        for mode in self.modes:
+            with self.subTest(mode=mode), AIOTPool(2, wakeup=mode) as pool:
+                result = await pool.run_many(record, inputs())
+                worker = result[0][0]
+                self.assertNotEqual(worker, loop_thread)
+                self.assertEqual(result, [(worker, worker, 3), (worker, worker, 1), (worker, worker, 2)])
+                self.assertEqual(await pool.run_many(record, []), [])
+
+    async def test_run_many_stops_at_first_error(self):
+        """Return the original exception and leave the remaining arguments unprocessed."""
+        for mode in self.modes:
+            with self.subTest(mode=mode), AIOTPool(1, wakeup=mode) as pool:
+                visited = []
+                failure = ValueError("bad item")
+
+                def process(item):
+                    """Record each item and raise the batch's exception for item two."""
+                    visited.append(item)
+                    if item == 2:
+                        raise failure
+                    return item
+
+                future = pool.run_many(process, [1, 2, 3])
+                with self.assertRaises(ValueError) as caught:
+                    await future
+                self.assertIs(caught.exception, failure)
+                self.assertEqual(visited, [1, 2])
+                self.assertEqual(await pool.run_many(abs, [-4]), [4])
+
+    async def test_run_many_propagates_iterator_error(self):
+        """Expose failure while consuming the input through the returned future."""
+        def inputs():
+            """Yield one value before raising an iteration error."""
+            yield -1
+            raise RuntimeError("could not read next item")
+
+        for mode in self.modes:
+            with self.subTest(mode=mode), AIOTPool(1, wakeup=mode) as pool:
+                future = pool.run_many(abs, inputs())
+                with self.assertRaisesRegex(RuntimeError, "could not read next item"):
+                    await future
+
     async def test_task_cancellation_skips_queued_job(self):
         """Cancel an awaiting Task and verify its queued callable is never invoked."""
         for mode in self.modes:
@@ -172,11 +227,15 @@ class ExecutorTests(unittest.IsolatedAsyncioTestCase):
         for mode in self.modes:
             with self.subTest(mode=mode), AIOTPool(2, wakeup=mode) as pool:
                 futures = [pool.run(pow, i, 2) for i in range(50)]
+                batch = pool.run_many(abs, [-1, -2])
                 pool.shutdown()
                 pool.shutdown()
                 with self.assertRaisesRegex(RuntimeError, "after shutdown"):
                     pool.run(abs, -1)
+                with self.assertRaisesRegex(RuntimeError, "after shutdown"):
+                    pool.run_many(abs, [-1])
                 self.assertEqual(await asyncio.gather(*futures), [i * i for i in range(50)])
+                self.assertEqual(await batch, [1, 2])
 
     async def test_shutdown_cancels_only_queued_jobs(self):
         """Cancel a queued job at shutdown and finish the running callable."""
@@ -187,6 +246,7 @@ class ExecutorTests(unittest.IsolatedAsyncioTestCase):
                 busy = pool.run(self.block_worker, started, gate)
                 ran = threading.Event()
                 queued = pool.run(ran.set)
+                batch = pool.run_many(lambda _: ran.set(), [1, 2])
                 self.assertTrue(started.wait(2))
 
                 def release_on_cancel():
@@ -205,6 +265,7 @@ class ExecutorTests(unittest.IsolatedAsyncioTestCase):
                     releaser.join()
                 self.assertTrue(busy.result())
                 self.assertTrue(queued.cancelled())
+                self.assertTrue(batch.cancelled())
                 self.assertFalse(ran.is_set())
 
     async def test_polling_and_thread_local_state(self):

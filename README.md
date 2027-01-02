@@ -24,6 +24,13 @@ async def main():
 asyncio.run(main())
 ```
 
+`await pool.run_many(func, items)` applies `func(item)` to each item and returns a list in input order.
+One worker consumes the iterable and runs the whole batch. Independent batches can run on different workers.
+For example, `await pool.run_many(abs, [-3, -1, 2])` returns `[3, 1, 2]`.
+An empty iterable returns `[]`. A failure in iteration or in a call stops the batch and propagates through `await`.
+As with `run`, `StopIteration` raised by the callable becomes a `RuntimeError` with the original error as its cause.
+Cancellation skips a queued batch, and a batch that has already started can finish on the worker.
+
 - Linux and FreeBSD 13+ default to `eventfd`, which wakes the loop when a batch of results is ready.
 - Windows and macOS default to `poll`, which drains completions with one asyncio timer per pool.
   Set `poll_interval` in seconds (default 0.001). Zero checks on each event-loop turn.
@@ -41,6 +48,8 @@ Each run used 32 workers and 20,000 `time.sleep(0.001)` calls in batches of 1,02
 | Standard `run_in_executor` | 21,775 | 22,453 |
 | `AIOTPool` with `eventfd` | 27,812 | 27,942 |
 | `AIOTPool` with `poll` at 1 ms | 25,982 | 26,720 |
+
+See the [AIOTPool experiments](benchmarks/pool/README.md) for reproduction instructions and raw measurements.
 
 ## AIOTQueue
 

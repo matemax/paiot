@@ -1,0 +1,35 @@
+diff --git a/src/pool.rs b/src/pool.rs
+index 5d82286..7499374 100644
+--- a/src/pool.rs
++++ b/src/pool.rs
+@@ -24,6 +24,7 @@ struct Job {
+ struct Queue {
+     jobs: VecDeque<Job>,
+     closed: bool,
++    waiting: usize,
+ }
+ 
+ /// Buffers ready Future objects and optionally signals an eventfd.
+@@ -88,7 +89,9 @@ impl Shared {
+             if queue.closed {
+                 return None;
+             }
++            queue.waiting += 1;
+             queue = self.work_available.wait(queue).unwrap();
++            queue.waiting -= 1;
+         }
+     }
+ 
+@@ -214,7 +217,11 @@ impl NativePool {
+             args,
+             future: future.clone_ref(py),
+         });
+-        self.shared.work_available.notify_one();
++        let notify = queue.waiting > 0;
++        drop(queue);
++        if notify {
++            self.shared.work_available.notify_one();
++        }
+         Ok(future)
+     }
+ 

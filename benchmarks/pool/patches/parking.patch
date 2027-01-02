@@ -1,0 +1,267 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 0364d00..70a8b9c 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -2,6 +2,18 @@
+ # It is not intended for manual editing.
+ version = 4
+ 
++[[package]]
++name = "bitflags"
++version = "2.13.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c2d47281998f4d2ec3a63acf067df95af90e24463102b0e318f2bc3a979722cf"
++
++[[package]]
++name = "cfg-if"
++version = "1.0.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
++
+ [[package]]
+ name = "heck"
+ version = "0.5.0"
+@@ -14,6 +26,15 @@ version = "0.2.191"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
+ 
++[[package]]
++name = "lock_api"
++version = "0.4.14"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "224399e74b87b5f3557511d98dff8b14089b3dadafcab6bb93eab67d3aace965"
++dependencies = [
++ "scopeguard",
++]
++
+ [[package]]
+ name = "once_cell"
+ version = "1.21.4"
+@@ -25,9 +46,33 @@ name = "paiot"
+ version = "0.1.0"
+ dependencies = [
+  "libc",
++ "parking_lot",
+  "pyo3",
+ ]
+ 
++[[package]]
++name = "parking_lot"
++version = "0.12.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "93857453250e3077bd71ff98b6a65ea6621a19bb0f559a85248955ac12c45a1a"
++dependencies = [
++ "lock_api",
++ "parking_lot_core",
++]
++
++[[package]]
++name = "parking_lot_core"
++version = "0.9.12"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2621685985a2ebf1c516881c026032ac7deafcda1a2c9b7850dc81e3dfcb64c1"
++dependencies = [
++ "cfg-if",
++ "libc",
++ "redox_syscall",
++ "smallvec",
++ "windows-link",
++]
++
+ [[package]]
+ name = "portable-atomic"
+ version = "1.15.0"
+@@ -109,6 +154,27 @@ dependencies = [
+  "proc-macro2",
+ ]
+ 
++[[package]]
++name = "redox_syscall"
++version = "0.5.18"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ed2bf2547551a7053d6fdfafda3f938979645c44812fbfcda098faae3f1a362d"
++dependencies = [
++ "bitflags",
++]
++
++[[package]]
++name = "scopeguard"
++version = "1.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
++
++[[package]]
++name = "smallvec"
++version = "1.16.8"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b6aa7f1a21ff270100763253ce249fb77ec7838eb9cf1607f9ce5c900478484e"
++
+ [[package]]
+ name = "syn"
+ version = "3.0.10"
+@@ -131,3 +197,9 @@ name = "unicode-ident"
+ version = "1.0.27"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
++
++[[package]]
++name = "windows-link"
++version = "0.2.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
+diff --git a/Cargo.toml b/Cargo.toml
+index a7498b9..17d87cc 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -9,6 +9,7 @@ name = "_core"
+ crate-type = ["cdylib"]
+ 
+ [dependencies]
++parking_lot = "0.12.5"
+ pyo3 = { version = "0.30.1", features = ["abi3-py312"] }
+ 
+ [target.'cfg(any(target_os = "linux", target_os = "freebsd"))'.dependencies]
+diff --git a/src/future.rs b/src/future.rs
+index 35e2ce3..0be5a9f 100644
+--- a/src/future.rs
++++ b/src/future.rs
+@@ -5,8 +5,11 @@ use std::sync::{Mutex, OnceLock};
+ 
+ use pyo3::exceptions::{PyRuntimeError, PyStopIteration};
+ use pyo3::prelude::*;
+-use pyo3::types::{PyDict, PyTuple};
+-use pyo3::{PyTraverseError, PyVisit};
++use pyo3::sync::PyOnceLock;
++use pyo3::types::PyTuple;
++use pyo3::{ffi, PyTraverseError, PyVisit};
++
++static CONTEXT_KEYWORDS: PyOnceLock<Py<PyTuple>> = PyOnceLock::new();
+ 
+ const PENDING: u8 = 0;
+ const PUBLISHING: u8 = 1;
+@@ -71,26 +74,34 @@ impl Future {
+             return Ok(());
+         }
+         let py = future.py();
+-        let kwargs = PyDict::new(py);
+         for callback in callbacks {
+-            this.schedule(future, callback.bind(py), &kwargs)?;
++            this.schedule(future, callback.bind(py))?;
+         }
+         Ok(())
+     }
+ 
+     /// Schedules one registration using the callback and context stored in its tuple.
+-    fn schedule(
+-        &self,
+-        future: &Bound<'_, Self>,
+-        registration: &Bound<'_, PyTuple>,
+-        kwargs: &Bound<'_, PyDict>,
+-    ) -> PyResult<()> {
+-        kwargs.set_item("context", registration.get_item(1)?)?;
+-        self.loop_.bind(future.py()).call_method(
+-            "call_soon",
+-            (registration.get_item(0)?, future),
+-            Some(kwargs),
+-        )?;
++    fn schedule(&self, future: &Bound<'_, Self>, registration: &Bound<'_, PyTuple>) -> PyResult<()> {
++        let py = future.py();
++        let names = CONTEXT_KEYWORDS.get_or_try_init(py, || {
++            PyTuple::new(py, [pyo3::intern!(py, "context")]).map(Bound::unbind)
++        })?;
++        let callback = registration.get_borrowed_item(0)?;
++        let context = registration.get_borrowed_item(1)?;
++        let args = [
++            self.loop_.as_ptr(),
++            callback.as_ptr(),
++            future.as_ptr(),
++            context.as_ptr(),
++        ];
++        let method = pyo3::intern!(py, "call_soon");
++        // SAFETY: the receiver, two positional arguments, and one keyword value
++        // stay alive for the call. Vectorcall returns a new reference or a Python error.
++        unsafe {
++            let result =
++                ffi::PyObject_VectorcallMethod(method.as_ptr(), args.as_ptr(), 3, names.as_ptr());
++            Bound::from_owned_ptr_or_err(py, result)?;
++        }
+         Ok(())
+     }
+ 
+@@ -197,7 +208,7 @@ impl Future {
+             }
+         }
+         Self::dispatch(this)?;
+-        future.schedule(this, &entry, &PyDict::new(py))
++        future.schedule(this, &entry)
+     }
+ 
+     /// Removes pending registrations equal to the supplied callback and returns their count.
+diff --git a/src/pool.rs b/src/pool.rs
+index 5d82286..847cd29 100644
+--- a/src/pool.rs
++++ b/src/pool.rs
+@@ -2,9 +2,10 @@ use std::collections::VecDeque;
+ use std::io;
+ use std::mem;
+ use std::sync::atomic::{AtomicBool, Ordering};
+-use std::sync::{Arc, Condvar, Mutex};
++use std::sync::{Arc, Mutex};
+ use std::thread::{self, JoinHandle};
+ 
++use parking_lot::{Condvar, Mutex as WorkMutex};
+ use pyo3::exceptions::{PyRuntimeError, PyTypeError, PyValueError};
+ use pyo3::prelude::*;
+ use pyo3::types::PyTuple;
+@@ -72,7 +73,7 @@ impl Completions {
+ 
+ /// Shared work queue and condition variable, with a queue for completed jobs.
+ struct Shared {
+-    queue: Mutex<Queue>,
++    queue: WorkMutex<Queue>,
+     work_available: Condvar,
+     completed: Completions,
+ }
+@@ -80,7 +81,7 @@ struct Shared {
+ impl Shared {
+     /// Waits for the next job, returning None once the closed work queue is empty.
+     fn next_job(&self) -> Option<Job> {
+-        let mut queue = self.queue.lock().unwrap();
++        let mut queue = self.queue.lock();
+         loop {
+             if let Some(job) = queue.jobs.pop_front() {
+                 return Some(job);
+@@ -88,13 +89,13 @@ impl Shared {
+             if queue.closed {
+                 return None;
+             }
+-            queue = self.work_available.wait(queue).unwrap();
++            self.work_available.wait(&mut queue);
+         }
+     }
+ 
+     /// Stops accepting jobs, wakes idle workers and optionally returns queued jobs to cancel.
+     fn close(&self, cancel_futures: bool) -> VecDeque<Job> {
+-        let mut queue = self.queue.lock().unwrap();
++        let mut queue = self.queue.lock();
+         queue.closed = true;
+         self.work_available.notify_all();
+         if cancel_futures {
+@@ -164,7 +165,7 @@ impl NativePool {
+             return Err(PyValueError::new_err("max_workers must be positive"));
+         }
+         let shared = Arc::new(Shared {
+-            queue: Mutex::default(),
++            queue: WorkMutex::default(),
+             work_available: Condvar::new(),
+             completed: Completions::new(eventfd)?,
+         });
+@@ -203,7 +204,7 @@ impl NativePool {
+             return Err(PyTypeError::new_err("executor requires a callable"));
+         }
+         let future = Py::new(py, Future::new(loop_))?;
+-        let mut queue = self.shared.queue.lock().unwrap();
++        let mut queue = self.shared.queue.lock();
+         if queue.closed {
+             return Err(PyRuntimeError::new_err(
+                 "cannot schedule work after shutdown",

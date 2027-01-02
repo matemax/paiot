@@ -1,0 +1,136 @@
+diff --git a/src/future.rs b/src/future.rs
+index 35e2ce3..f23a089 100644
+--- a/src/future.rs
++++ b/src/future.rs
+@@ -5,8 +5,11 @@ use std::sync::{Mutex, OnceLock};
+ 
+ use pyo3::exceptions::{PyRuntimeError, PyStopIteration};
+ use pyo3::prelude::*;
+-use pyo3::types::{PyDict, PyTuple};
+-use pyo3::{PyTraverseError, PyVisit};
++use pyo3::sync::PyOnceLock;
++use pyo3::types::PyTuple;
++use pyo3::{ffi, PyTraverseError, PyVisit};
++
++static CONTEXT_KEYWORDS: PyOnceLock<Py<PyTuple>> = PyOnceLock::new();
+ 
+ const PENDING: u8 = 0;
+ const PUBLISHING: u8 = 1;
+@@ -15,13 +18,44 @@ const CANCELLED: u8 = 3;
+ 
+ type Outcome = Result<Py<PyAny>, Py<PyAny>>;
+ 
++#[derive(Default)]
++struct Callbacks {
++    first: Option<Py<PyTuple>>,
++    others: Vec<Py<PyTuple>>,
++}
++
++impl Callbacks {
++    fn push(&mut self, entry: Py<PyTuple>) {
++        if self.first.is_none() && self.others.is_empty() {
++            self.first = Some(entry);
++        } else {
++            self.others.push(entry);
++        }
++    }
++
++    fn iter(&self) -> impl Iterator<Item = &Py<PyTuple>> {
++        self.first.iter().chain(&self.others)
++    }
++
++    fn len(&self) -> usize {
++        usize::from(self.first.is_some()) + self.others.len()
++    }
++
++    fn retain(&mut self, mut keep: impl FnMut(&Py<PyTuple>) -> bool) {
++        if self.first.as_ref().is_some_and(|entry| !keep(entry)) {
++            self.first = None;
++        }
++        self.others.retain(keep);
++    }
++}
++
+ /// An asyncio awaitable with an atomic status, a single-assignment outcome, and loop-owned callbacks.
+ #[pyclass(module = "paiot._core", weakref)]
+ pub(crate) struct Future {
+     loop_: Py<PyAny>,
+     state: AtomicU8,
+     outcome: OnceLock<Outcome>,
+-    callbacks: Mutex<Vec<Py<PyTuple>>>,
++    callbacks: Mutex<Callbacks>,
+     cancel_message: OnceLock<Option<Py<PyAny>>>,
+     blocking: AtomicBool,
+ }
+@@ -67,30 +101,35 @@ impl Future {
+     pub(crate) fn dispatch(future: &Bound<'_, Self>) -> PyResult<()> {
+         let this = future.borrow();
+         let callbacks = mem::take(&mut *this.callbacks.lock().unwrap());
+-        if callbacks.is_empty() {
+-            return Ok(());
+-        }
+         let py = future.py();
+-        let kwargs = PyDict::new(py);
+-        for callback in callbacks {
+-            this.schedule(future, callback.bind(py), &kwargs)?;
++        for callback in callbacks.first.into_iter().chain(callbacks.others) {
++            this.schedule(future, callback.bind(py))?;
+         }
+         Ok(())
+     }
+ 
+     /// Schedules one registration using the callback and context stored in its tuple.
+-    fn schedule(
+-        &self,
+-        future: &Bound<'_, Self>,
+-        registration: &Bound<'_, PyTuple>,
+-        kwargs: &Bound<'_, PyDict>,
+-    ) -> PyResult<()> {
+-        kwargs.set_item("context", registration.get_item(1)?)?;
+-        self.loop_.bind(future.py()).call_method(
+-            "call_soon",
+-            (registration.get_item(0)?, future),
+-            Some(kwargs),
+-        )?;
++    fn schedule(&self, future: &Bound<'_, Self>, registration: &Bound<'_, PyTuple>) -> PyResult<()> {
++        let py = future.py();
++        let names = CONTEXT_KEYWORDS.get_or_try_init(py, || {
++            PyTuple::new(py, [pyo3::intern!(py, "context")]).map(Bound::unbind)
++        })?;
++        let callback = registration.get_borrowed_item(0)?;
++        let context = registration.get_borrowed_item(1)?;
++        let args = [
++            self.loop_.as_ptr(),
++            callback.as_ptr(),
++            future.as_ptr(),
++            context.as_ptr(),
++        ];
++        let method = pyo3::intern!(py, "call_soon");
++        // SAFETY: the receiver, two positional arguments, and one keyword value
++        // stay alive for the call. Vectorcall returns a new reference or a Python error.
++        unsafe {
++            let result =
++                ffi::PyObject_VectorcallMethod(method.as_ptr(), args.as_ptr(), 3, names.as_ptr());
++            Bound::from_owned_ptr_or_err(py, result)?;
++        }
+         Ok(())
+     }
+ 
+@@ -197,7 +236,7 @@ impl Future {
+             }
+         }
+         Self::dispatch(this)?;
+-        future.schedule(this, &entry, &PyDict::new(py))
++        future.schedule(this, &entry)
+     }
+ 
+     /// Removes pending registrations equal to the supplied callback and returns their count.
+@@ -259,7 +298,7 @@ impl Future {
+     fn __clear__(&mut self) {
+         self.outcome.take();
+         self.cancel_message.take();
+-        self.callbacks.get_mut().unwrap().clear();
++        *self.callbacks.get_mut().unwrap() = Callbacks::default();
+     }
+ }
+ 
