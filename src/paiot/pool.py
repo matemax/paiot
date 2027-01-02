@@ -39,11 +39,19 @@ class AIOTPool:
 
     def run(self, func, /, *args):
         """Submit func(*args) immediately and return its awaitable result."""
+        return self._submit(func, args, False)
+
+    def run_many(self, func, items, /):
+        """Apply func(item) to each item on one worker and return an awaitable list of results."""
+        return self._submit(func, items, True)
+
+    def _submit(self, func, args, many):
+        """Send the callable and input to the native pool and return its result future."""
         if self._native is None:
             raise RuntimeError("cannot schedule work after shutdown")
         if asyncio.get_running_loop() is not self._loop:
             raise RuntimeError("the executor is bound to another event loop")
-        future = self._native.submit(self._loop, func, args)
+        future = self._native.submit(self._loop, func, args, many)
         if self._fd is None:
             self._pending += 1
             if self._timer is None:

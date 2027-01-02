@@ -7,16 +7,39 @@ use std::thread::{self, JoinHandle};
 
 use pyo3::exceptions::{PyRuntimeError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
-use pyo3::types::PyTuple;
+use pyo3::types::{PyList, PyTuple};
 
 use crate::eventfd::EventFd;
 use crate::future::Future;
 
-/// An executor submission with its Python callable, positional arguments and destination future.
+/// Input for one positional call or an iterable of arguments for unary calls.
+enum JobInput {
+    Single(Py<PyTuple>),
+    Many(Py<PyAny>),
+}
+
+/// An executor submission with its Python callable, input and destination future.
 struct Job {
     callable: Py<PyAny>,
-    args: Py<PyTuple>,
+    input: JobInput,
     future: Py<Future>,
+}
+
+impl Job {
+    /// Calls the Python function with this job's input and returns its result or the first error.
+    fn call(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        let callable = self.callable.bind(py);
+        match &self.input {
+            JobInput::Single(args) => callable.call1(args.bind(py)).map(Bound::unbind),
+            JobInput::Many(items) => {
+                let results = PyList::empty(py);
+                for item in items.bind(py).try_iter()? {
+                    results.append(callable.call1((item?,))?)?;
+                }
+                Ok(results.into_any().unbind())
+            }
+        }
+    }
 }
 
 /// The work queue state, protected by the pool's mutex.
@@ -123,18 +146,12 @@ fn worker(shared: Arc<Shared>) {
             shared.next_job()
         }) {
             completed = Python::attach(|py| {
-                let Job {
-                    callable,
-                    args,
-                    future,
-                } = job;
-                let state = future.borrow(py);
+                let state = job.future.borrow(py);
                 if !state.cancelled() {
-                    let result = callable.call1(py, args.bind(py));
-                    state.finish(py, result);
+                    state.finish(py, job.call(py));
                 }
                 drop(state);
-                Some(future)
+                Some(job.future)
             });
         }
     });
@@ -191,17 +208,24 @@ impl NativePool {
         self.shared.completed.eventfd.as_ref().map(EventFd::fileno)
     }
 
-    /// Enqueues the callable and arguments and returns a future bound to the given event loop.
+    /// Submits a single call or a batch and returns a future bound to the supplied event loop.
+    #[pyo3(signature = (loop_, callable, args, many = false))]
     fn submit(
         &self,
         py: Python<'_>,
         loop_: Py<PyAny>,
         callable: Py<PyAny>,
-        args: Py<PyTuple>,
+        args: Bound<'_, PyAny>,
+        many: bool,
     ) -> PyResult<Py<Future>> {
         if !callable.bind(py).is_callable() {
             return Err(PyTypeError::new_err("executor requires a callable"));
         }
+        let input = if many {
+            JobInput::Many(args.unbind())
+        } else {
+            JobInput::Single(args.cast_into::<PyTuple>()?.unbind())
+        };
         let future = Py::new(py, Future::new(loop_))?;
         let mut queue = self.shared.queue.lock().unwrap();
         if queue.closed {
@@ -211,7 +235,7 @@ impl NativePool {
         }
         queue.jobs.push_back(Job {
             callable,
-            args,
+            input,
             future: future.clone_ref(py),
         });
         self.shared.work_available.notify_one();

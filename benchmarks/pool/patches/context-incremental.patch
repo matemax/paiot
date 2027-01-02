@@ -1,0 +1,28 @@
+--- a/src/future.rs
++++ b/src/future.rs
+@@ -10,6 +10,7 @@
+ use pyo3::{ffi, PyTraverseError, PyVisit};
+ 
+ static CONTEXT_KEYWORDS: PyOnceLock<Py<PyTuple>> = PyOnceLock::new();
++static COPY_CONTEXT: PyOnceLock<Py<PyAny>> = PyOnceLock::new();
+ 
+ const PENDING: u8 = 0;
+ const PUBLISHING: u8 = 1;
+@@ -193,10 +194,13 @@
+         let py = this.py();
+         let context = match context {
+             Some(context) => context,
+-            None => py
+-                .import("contextvars")?
+-                .call_method0("copy_context")?
+-                .unbind(),
++            None => COPY_CONTEXT
++                .get_or_try_init(py, || {
++                    py.import("contextvars")?
++                        .getattr("copy_context")
++                        .map(Bound::unbind)
++                })?
++                .call0(py)?,
+         };
+         let entry = PyTuple::new(py, [callback, context])?;
+         let future = this.borrow();

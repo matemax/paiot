@@ -1,0 +1,65 @@
+diff --git a/src/pool.rs b/src/pool.rs
+index 5d82286..4a437cf 100644
+--- a/src/pool.rs
++++ b/src/pool.rs
+@@ -57,16 +57,17 @@ impl Completions {
+     }
+ 
+     /// Takes the ready batch, clearing the readiness flag and the optional eventfd counter.
+-    fn take(&self) -> io::Result<Vec<Py<Future>>> {
++    fn take(&self, ready: &mut Vec<Py<Future>>) -> io::Result<()> {
+         if !self.ready.load(Ordering::Acquire) {
+-            return Ok(Vec::new());
++            return Ok(());
+         }
+         let mut batch = self.futures.lock().unwrap();
+         if let Some(fd) = &self.eventfd {
+             fd.access(false)?;
+         }
+         self.ready.store(false, Ordering::Release);
+-        Ok(mem::take(&mut *batch))
++        mem::swap(ready, &mut *batch);
++        Ok(())
+     }
+ }
+ 
+@@ -110,6 +111,7 @@ impl Shared {
+ pub(crate) struct NativePool {
+     shared: Arc<Shared>,
+     workers: Vec<JoinHandle<()>>,
++    drain_buffer: Mutex<Vec<Py<Future>>>,
+ }
+ 
+ /// Runs Python jobs on one attached thread state, detaching from the GIL while waiting for work.
+@@ -183,7 +185,11 @@ impl NativePool {
+                 }
+             }
+         }
+-        Ok(Self { shared, workers })
++        Ok(Self {
++            shared,
++            workers,
++            drain_buffer: Mutex::default(),
++        })
+     }
+ 
+     /// Returns the completion descriptor, or None in polling mode.
+@@ -220,11 +226,16 @@ impl NativePool {
+ 
+     /// Dispatches a completion batch on its event loop and returns the number of drained jobs.
+     fn drain(&self, py: Python<'_>) -> PyResult<usize> {
+-        let batch = self.shared.completed.take()?;
++        let mut batch = mem::take(&mut *self.drain_buffer.lock().unwrap());
++        self.shared.completed.take(&mut batch)?;
+         let count = batch.len();
+-        for future in batch {
++        for future in batch.drain(..) {
+             Future::dispatch(future.bind(py))?;
+         }
++        let mut spare = self.drain_buffer.lock().unwrap();
++        if spare.capacity() < batch.capacity() {
++            *spare = batch;
++        }
+         Ok(count)
+     }
+ 

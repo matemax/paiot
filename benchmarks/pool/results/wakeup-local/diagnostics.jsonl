@@ -1,0 +1,100 @@
+{"repeat": 0, "explicit_context": false, "registration_cpu_ns": 1290.1534166666668, "run": 0, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 0, "explicit_context": true, "registration_cpu_ns": 174.90916666666666, "run": 0, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": true, "registration_cpu_ns": 175.20075, "run": 0, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": false, "registration_cpu_ns": 923.0204166666666, "run": 0, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": true, "registration_cpu_ns": 209.47575, "run": 0, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": false, "registration_cpu_ns": 484.0865, "run": 0, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 0, "explicit_context": false, "registration_cpu_ns": 800.7263333333333, "run": 0, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 0, "explicit_context": true, "registration_cpu_ns": 149.06833333333333, "run": 0, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": true, "registration_cpu_ns": 156.69891666666666, "run": 0, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": false, "registration_cpu_ns": 641.281, "run": 0, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": true, "registration_cpu_ns": 160.77541666666667, "run": 0, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": false, "registration_cpu_ns": 187.66041666666666, "run": 0, "variant": "context", "experiment": "callback_registration"}
+{"items": 10000, "workers": 1, "p50_next_job_us": 2.35, "p99_next_job_us": 4.209, "run": 0, "variant": "worker", "experiment": "wakeup_probe"}
+{"repeat": 0, "explicit_context": false, "registration_cpu_ns": 1205.8010833333333, "run": 0, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 0, "explicit_context": true, "registration_cpu_ns": 127.84516666666667, "run": 0, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": true, "registration_cpu_ns": 154.81675, "run": 0, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": false, "registration_cpu_ns": 1190.086, "run": 0, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": true, "registration_cpu_ns": 137.48108333333334, "run": 0, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": false, "registration_cpu_ns": 453.09816666666666, "run": 0, "variant": "inline", "experiment": "callback_registration"}
+{"items": 10000, "workers": 1, "p50_next_job_us": 2.35, "p99_next_job_us": 5.192, "run": 0, "variant": "current", "experiment": "wakeup_probe"}
+{"items": 10000, "workers": 1, "p50_next_job_us": 2.377, "p99_next_job_us": 4.239, "run": 1, "variant": "current", "experiment": "wakeup_probe"}
+{"repeat": 0, "explicit_context": false, "registration_cpu_ns": 625.4848333333333, "run": 1, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 0, "explicit_context": true, "registration_cpu_ns": 147.32883333333334, "run": 1, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": true, "registration_cpu_ns": 163.35441666666668, "run": 1, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": false, "registration_cpu_ns": 897.4034166666667, "run": 1, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": true, "registration_cpu_ns": 246.17808333333332, "run": 1, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": false, "registration_cpu_ns": 175.393, "run": 1, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 0, "explicit_context": false, "registration_cpu_ns": 919.08325, "run": 1, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 0, "explicit_context": true, "registration_cpu_ns": 137.04341666666667, "run": 1, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": true, "registration_cpu_ns": 148.01683333333332, "run": 1, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": false, "registration_cpu_ns": 1124.5744166666666, "run": 1, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": true, "registration_cpu_ns": 140.08291666666668, "run": 1, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": false, "registration_cpu_ns": 617.4643333333333, "run": 1, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 0, "explicit_context": false, "registration_cpu_ns": 925.0620833333334, "run": 1, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 0, "explicit_context": true, "registration_cpu_ns": 148.99516666666668, "run": 1, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": true, "registration_cpu_ns": 160.08533333333332, "run": 1, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": false, "registration_cpu_ns": 905.7378333333334, "run": 1, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": true, "registration_cpu_ns": 160.03016666666667, "run": 1, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": false, "registration_cpu_ns": 486.3755, "run": 1, "variant": "current", "experiment": "callback_registration"}
+{"items": 10000, "workers": 1, "p50_next_job_us": 2.199, "p99_next_job_us": 4.126, "run": 1, "variant": "worker", "experiment": "wakeup_probe"}
+{"items": 10000, "workers": 1, "p50_next_job_us": 2.204, "p99_next_job_us": 3.503, "run": 2, "variant": "worker", "experiment": "wakeup_probe"}
+{"repeat": 0, "explicit_context": false, "registration_cpu_ns": 588.3575833333333, "run": 2, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 0, "explicit_context": true, "registration_cpu_ns": 144.10575, "run": 2, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": true, "registration_cpu_ns": 159.1065, "run": 2, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": false, "registration_cpu_ns": 729.3148333333334, "run": 2, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": true, "registration_cpu_ns": 165.60608333333334, "run": 2, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": false, "registration_cpu_ns": 189.19108333333332, "run": 2, "variant": "context", "experiment": "callback_registration"}
+{"items": 10000, "workers": 1, "p50_next_job_us": 2.392, "p99_next_job_us": 4.459, "run": 2, "variant": "current", "experiment": "wakeup_probe"}
+{"repeat": 0, "explicit_context": false, "registration_cpu_ns": 1110.736, "run": 2, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 0, "explicit_context": true, "registration_cpu_ns": 161.23983333333334, "run": 2, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": true, "registration_cpu_ns": 192.02116666666666, "run": 2, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": false, "registration_cpu_ns": 1002.0155, "run": 2, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": true, "registration_cpu_ns": 192.13508333333334, "run": 2, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": false, "registration_cpu_ns": 818.7911666666666, "run": 2, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 0, "explicit_context": false, "registration_cpu_ns": 889.5445, "run": 2, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 0, "explicit_context": true, "registration_cpu_ns": 127.04433333333333, "run": 2, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": true, "registration_cpu_ns": 140.16308333333333, "run": 2, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": false, "registration_cpu_ns": 914.2858333333334, "run": 2, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": true, "registration_cpu_ns": 136.40116666666665, "run": 2, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": false, "registration_cpu_ns": 449.3863333333333, "run": 2, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 0, "explicit_context": false, "registration_cpu_ns": 1195.931, "run": 3, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 0, "explicit_context": true, "registration_cpu_ns": 133.23775, "run": 3, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": true, "registration_cpu_ns": 150.51408333333333, "run": 3, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": false, "registration_cpu_ns": 903.5085833333334, "run": 3, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": true, "registration_cpu_ns": 134.79566666666668, "run": 3, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": false, "registration_cpu_ns": 672.9775833333333, "run": 3, "variant": "inline", "experiment": "callback_registration"}
+{"items": 10000, "workers": 1, "p50_next_job_us": 2.175, "p99_next_job_us": 4.434, "run": 3, "variant": "worker", "experiment": "wakeup_probe"}
+{"repeat": 0, "explicit_context": false, "registration_cpu_ns": 1140.639, "run": 3, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 0, "explicit_context": true, "registration_cpu_ns": 308.0025, "run": 3, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": true, "registration_cpu_ns": 169.1225, "run": 3, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": false, "registration_cpu_ns": 945.21925, "run": 3, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": true, "registration_cpu_ns": 164.60966666666667, "run": 3, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": false, "registration_cpu_ns": 573.68125, "run": 3, "variant": "current", "experiment": "callback_registration"}
+{"items": 10000, "workers": 1, "p50_next_job_us": 2.301, "p99_next_job_us": 4.757, "run": 3, "variant": "current", "experiment": "wakeup_probe"}
+{"repeat": 0, "explicit_context": false, "registration_cpu_ns": 722.1841666666667, "run": 3, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 0, "explicit_context": true, "registration_cpu_ns": 151.83791666666667, "run": 3, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": true, "registration_cpu_ns": 162.72983333333335, "run": 3, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": false, "registration_cpu_ns": 777.9253333333334, "run": 3, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": true, "registration_cpu_ns": 258.006, "run": 3, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": false, "registration_cpu_ns": 168.82458333333332, "run": 3, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 0, "explicit_context": false, "registration_cpu_ns": 906.3951666666667, "run": 4, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 0, "explicit_context": true, "registration_cpu_ns": 149.38716666666667, "run": 4, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": true, "registration_cpu_ns": 169.7215, "run": 4, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": false, "registration_cpu_ns": 1378.501, "run": 4, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": true, "registration_cpu_ns": 153.00425, "run": 4, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": false, "registration_cpu_ns": 489.83116666666666, "run": 4, "variant": "current", "experiment": "callback_registration"}
+{"repeat": 0, "explicit_context": false, "registration_cpu_ns": 814.34275, "run": 4, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 0, "explicit_context": true, "registration_cpu_ns": 148.23416666666665, "run": 4, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": true, "registration_cpu_ns": 168.85183333333333, "run": 4, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": false, "registration_cpu_ns": 737.15675, "run": 4, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": true, "registration_cpu_ns": 172.61191666666667, "run": 4, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": false, "registration_cpu_ns": 179.4805, "run": 4, "variant": "context", "experiment": "callback_registration"}
+{"repeat": 0, "explicit_context": false, "registration_cpu_ns": 959.3448333333333, "run": 4, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 0, "explicit_context": true, "registration_cpu_ns": 127.18525, "run": 4, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": true, "registration_cpu_ns": 119.91158333333334, "run": 4, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 1, "explicit_context": false, "registration_cpu_ns": 968.1083333333333, "run": 4, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": true, "registration_cpu_ns": 134.90283333333332, "run": 4, "variant": "inline", "experiment": "callback_registration"}
+{"repeat": 2, "explicit_context": false, "registration_cpu_ns": 460.9545, "run": 4, "variant": "inline", "experiment": "callback_registration"}
+{"items": 10000, "workers": 1, "p50_next_job_us": 2.233, "p99_next_job_us": 4.021, "run": 4, "variant": "worker", "experiment": "wakeup_probe"}
+{"items": 10000, "workers": 1, "p50_next_job_us": 2.243, "p99_next_job_us": 4.067, "run": 4, "variant": "current", "experiment": "wakeup_probe"}

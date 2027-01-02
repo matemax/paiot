@@ -5,8 +5,12 @@ use std::sync::{Mutex, OnceLock};
 
 use pyo3::exceptions::{PyRuntimeError, PyStopIteration};
 use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyTuple};
-use pyo3::{PyTraverseError, PyVisit};
+use pyo3::sync::PyOnceLock;
+use pyo3::types::PyTuple;
+use pyo3::{ffi, PyTraverseError, PyVisit};
+
+static CONTEXT_KEYWORDS: PyOnceLock<Py<PyTuple>> = PyOnceLock::new();
+static COPY_CONTEXT: PyOnceLock<Py<PyAny>> = PyOnceLock::new();
 
 const PENDING: u8 = 0;
 const PUBLISHING: u8 = 1;
@@ -71,9 +75,8 @@ impl Future {
             return Ok(());
         }
         let py = future.py();
-        let kwargs = PyDict::new(py);
         for callback in callbacks {
-            this.schedule(future, callback.bind(py), &kwargs)?;
+            this.schedule(future, callback.bind(py))?;
         }
         Ok(())
     }
@@ -83,14 +86,27 @@ impl Future {
         &self,
         future: &Bound<'_, Self>,
         registration: &Bound<'_, PyTuple>,
-        kwargs: &Bound<'_, PyDict>,
     ) -> PyResult<()> {
-        kwargs.set_item("context", registration.get_item(1)?)?;
-        self.loop_.bind(future.py()).call_method(
-            "call_soon",
-            (registration.get_item(0)?, future),
-            Some(kwargs),
-        )?;
+        let py = future.py();
+        let names = CONTEXT_KEYWORDS.get_or_try_init(py, || {
+            PyTuple::new(py, [pyo3::intern!(py, "context")]).map(Bound::unbind)
+        })?;
+        let callback = registration.get_borrowed_item(0)?;
+        let context = registration.get_borrowed_item(1)?;
+        let args = [
+            self.loop_.as_ptr(),
+            callback.as_ptr(),
+            future.as_ptr(),
+            context.as_ptr(),
+        ];
+        let method = pyo3::intern!(py, "call_soon");
+        // SAFETY: the receiver, two positional arguments, and one keyword value
+        // stay alive for the call. Vectorcall returns a new reference or a Python error.
+        unsafe {
+            let result =
+                ffi::PyObject_VectorcallMethod(method.as_ptr(), args.as_ptr(), 3, names.as_ptr());
+            Bound::from_owned_ptr_or_err(py, result)?;
+        }
         Ok(())
     }
 
@@ -182,10 +198,14 @@ impl Future {
         let py = this.py();
         let context = match context {
             Some(context) => context,
-            None => py
-                .import("contextvars")?
-                .call_method0("copy_context")?
-                .unbind(),
+            None => {
+                let copy_context = COPY_CONTEXT.get_or_try_init(py, || {
+                    py.import("contextvars")?
+                        .getattr("copy_context")
+                        .map(Bound::unbind)
+                })?;
+                copy_context.call0(py)?
+            }
         };
         let entry = PyTuple::new(py, [callback, context])?;
         let future = this.borrow();
@@ -197,7 +217,7 @@ impl Future {
             }
         }
         Self::dispatch(this)?;
-        future.schedule(this, &entry, &PyDict::new(py))
+        future.schedule(this, &entry)
     }
 
     /// Removes pending registrations equal to the supplied callback and returns their count.

@@ -1,0 +1,2 @@
+current exit status 0 BlockingIOError Resource temporarily unavailable (os error 11)
+lifo exit status -6  memory allocation of 1000000000 bytes failed
